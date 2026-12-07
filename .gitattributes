@@ -1,0 +1,9 @@
+# 统一换行，避免 Windows 上编辑的 shell / gradle 脚本在 Linux CI 上出问题
+* text=auto eol=lf
+
+*.jar binary
+*.apk binary
+*.aab binary
+*.keystore binary
+*.jks binary
+*.png binary

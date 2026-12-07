@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        蓝牙扫描权限。不声明 neverForLocation —— 让蓝牙扫描走和定位绑定的路径，
+        覆盖部分 ROM 上"带厂商数据/MAC 的广播被过滤"的问题（门锁正是这类广播）。
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" tools:targetApi="s" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!--
+        BLE 扫描需要定位权限 + 定位服务开关：
+        Android 11 及以下系统强制要求；12+ 因为上面没声明 neverForLocation，
+        系统同样要求。不给的话扫描静默返回空。
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+
+    <!--
+        只给「自动获取配置」和「检查更新」用。开锁全程离线，不需要网络。
+        除了官方门禁接口和 GitHub Releases，本 App 不向任何地址发请求。
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 只在扫码导入门禁参数时用；不扫码就永远不会申请 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
+    <!-- 开锁成功 / 失败的触感反馈，普通权限 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!--
+        「后台开锁」磁贴用：不打开 App 跑完整个蓝牙流程。
+        蓝牙连接要跑几秒，普通后台服务会被系统掐掉，所以必须是前台服务。
+        Android 14 起前台服务要声明类型，这里是 connectedDevice。
+        通知权限没给也不影响开锁，只是看不到那条进度通知（结果另有 Toast）。
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+        门禁 Key 等同实体钥匙：
+        allowBackup=false 关掉云备份与 adb backup，
+        dataExtractionRules 再把 Android 12+ 的云备份与换机直传一并排除。
+    -->
+    <application
+        android:name=".BaiyunApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.BaiyunKeys">
+
+        <!--
+            singleTask：磁贴、直达链接、桌面快捷方式重复触发时复用同一个实例，
+            走 onNewIntent 而不是叠一堆 Activity。
+        -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.BaiyunKeys">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- baiyunkeys://unlock?door=<id>：贴 NFC 标签、扫码、别的 App 都能触发 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="baiyunkeys" android:host="unlock" />
+            </intent-filter>
+        </activity>
+
+        <!-- 前台开锁磁贴：打开 App 接管流程，能看到完整日志 -->
+        <service
+            android:name=".UnlockTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_monochrome"
+            android:label="@string/tile_unlock"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- 后台开锁磁贴：不打开 App，结果用 Toast 告知 -->
+        <service
+            android:name=".BackgroundUnlockTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_monochrome"
+            android:label="@string/tile_unlock_background"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".BackgroundUnlockService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+    </application>
+
+</manifest>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    图标直接取自 iOS 版的 AppIcon-1024.png（一朵云 —— 白云钥匙 / 白云区），
+    用脚本抠出云体、按自适应图标的安全区缩放，没有手绘重画，三端图标一致。
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>

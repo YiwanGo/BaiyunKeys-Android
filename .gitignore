@@ -1,0 +1,32 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+captures/
+.cxx/
+
+# 构建产物
+*.apk
+*.aab
+*.aar
+
+# 签名材料 —— 绝对不要提交
+*.jks
+*.keystore
+keystore.properties
+
+# 例外：固定的 debug keystore。它不是安全边界（密码公开、标准 Android debug 签名做法），
+# 提交进来是为了让 CI 每次构建签名一致、APK 能覆盖安装。release 签名依然禁止入库。
+!app/debug.keystore
+
+# 真实门禁参数 —— 等同实体钥匙，任何形式都不进仓库
+door-params.*
+*.door.json
+
+# 系统
+.DS_Store
+Thumbs.db
